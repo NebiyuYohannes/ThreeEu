@@ -120,50 +120,62 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
         const actualName = isAH ? 'Austria-Hungary' : (feature.properties?.name || '');
         const flagTexture = flagTextures[actualName] || null;
         // Only render polygon rings that touch the European theater.
-        // Check if at least one point in the polygon is within the European window [-35, 65]
+        // Check if at least one point in the polygon is within the European window: longitude [-35, 65], latitude [25, 85]
         const isInEuropeanTheater = (polygon: any[]) => {
-          return polygon.some((coord: any) => coord[0] > -35 && coord[0] < 65);
+          return polygon.some((coord: any) => coord[0] > -35 && coord[0] < 65 && coord[1] > 25 && coord[1] < 85);
         };
 
-        // Unwrap longitude to prevent jumps, and clamp to prevent antimeridian wrapping [-179.9, 179.9]
-        const createShape = (polygon: any[]) => {
+        // Unwrap longitude to prevent jumps, and correctly subtract internal holes (like San Marino inside Italy)
+        const createShapeWithHoles = (polygonCoords: any[][]) => {
           const shape = new THREE.Shape();
-          let lastLon: number | null = null;
+          const exteriorRing = polygonCoords[0];
 
-          polygon.forEach((coord: any, i: number) => {
-            let lon = coord[0];
-            const lat = coord[1];
+          const addPointsToPath = (ring: any[], path: THREE.Shape | THREE.Path) => {
+            let lastLon: number | null = null;
+            ring.forEach((coord: any, i: number) => {
+              let lon = coord[0];
+              const lat = coord[1];
 
-            if (lastLon !== null) {
-              if (lon - lastLon > 180) lon -= 360;
-              else if (lon - lastLon < -180) lon += 360;
-            }
-            lastLon = lon;
+              if (lastLon !== null) {
+                if (lon - lastLon > 180) lon -= 360;
+                else if (lon - lastLon < -180) lon += 360;
+              }
+              lastLon = lon;
 
-            const clampedLon = Math.max(-179.9, Math.min(lon, 179.9));
-            const projected = projection([clampedLon, lat]);
-            if (projected) {
-              const [x, y] = projected;
-              if (i === 0) shape.moveTo(x, -y);
-              else shape.lineTo(x, -y);
-            }
-          });
+              const clampedLon = Math.max(-179.9, Math.min(lon, 179.9));
+              const projected = projection([clampedLon, lat]);
+              if (projected) {
+                const [x, y] = projected;
+                if (i === 0) path.moveTo(x, -y);
+                else path.lineTo(x, -y);
+              }
+            });
+          };
+
+          // 1. Draw exterior country boundary
+          addPointsToPath(exteriorRing, shape);
+
+          // 2. Subtract any internal lakes/enclave holes
+          for (let i = 1; i < polygonCoords.length; i++) {
+            const holePath = new THREE.Path();
+            addPointsToPath(polygonCoords[i], holePath);
+            shape.holes.push(holePath);
+          }
+
           return shape;
         };
 
         if (feature.geometry?.type === 'Polygon') {
-          feature.geometry.coordinates.forEach((polygon: any) => {
-            if (isInEuropeanTheater(polygon)) {
-              shapes.push(createShape(polygon));
-            }
-          });
+          // Geometry is a single Polygon (array of rings)
+          if (isInEuropeanTheater(feature.geometry.coordinates[0])) {
+            shapes.push(createShapeWithHoles(feature.geometry.coordinates));
+          }
         } else if (feature.geometry?.type === 'MultiPolygon') {
-          feature.geometry.coordinates.forEach((multiPolygon: any) => {
-            multiPolygon.forEach((polygon: any) => {
-              if (isInEuropeanTheater(polygon)) {
-                shapes.push(createShape(polygon));
-              }
-            });
+          // Geometry is an array of Polygons
+          feature.geometry.coordinates.forEach((polygonCoords: any[][]) => {
+            if (isInEuropeanTheater(polygonCoords[0])) {
+              shapes.push(createShapeWithHoles(polygonCoords));
+            }
           });
         }
 
@@ -718,7 +730,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
               {/* Geolayers subtle country borders (visible even when transparent) */}
               <lineSegments position={[0, 0, 0.21]} geometry={countryData.edgesGeometry}>
                 <lineBasicMaterial
-                  color={isSelected ? (alliance === 'Entente' ? '#ff3d00' : '#ffea00') : 'rgba(255, 255, 255, 0.15)'}
+                  color={isSelected ? (alliance === 'Entente' ? '#ff3d00' : '#ffea00') : 'rgba(255, 255, 255, 0.35)'}
                   linewidth={1}
                   transparent={true}
                 />
