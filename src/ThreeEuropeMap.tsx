@@ -567,8 +567,8 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
       const entryProgress = Math.min(1, (frame - pin.activeFrame) / 15);
 
       return (
-        <group key={idx} position={[parentCentroid[0], parentCentroid[1] + 0.8, parentCentroid[2] + 0.5]}>
-          {/* Glowing City Pin Sphere */}
+        <group key={idx} position={[parentCentroid[0], parentCentroid[1], parentCentroid[2] + 0.5]}>
+          {/* Glowing City Pin Sphere exactly where the line starts */}
           <mesh>
             <sphereGeometry args={[0.2, 8, 8]} />
             <meshBasicMaterial color="#fff" />
