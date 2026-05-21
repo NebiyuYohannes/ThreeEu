@@ -579,34 +579,33 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
           </mesh>
 
           {/* Premium HTML Label overlay */}
-          <Html distanceFactor={15}>
+          <Html distanceFactor={25}>
             <div
               style={{
                 background: 'rgba(10, 13, 20, 0.92)',
                 border: '1px solid rgba(255, 255, 255, 0.2)',
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
-                borderRadius: '8px',
-                padding: '8px 14px',
+                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.6)',
+                borderRadius: '12px',
+                padding: '12px 20px',
                 color: '#fff',
                 fontFamily: '"Outfit", "Inter", sans-serif',
-                fontSize: '13px',
                 pointerEvents: 'none',
                 whiteSpace: 'nowrap',
                 transform: `scale(${entryProgress}) translate(-50%, -120%)`,
                 opacity: entryProgress,
                 display: 'flex',
                 alignItems: 'center',
-                gap: '8px',
+                gap: '12px',
               }}
             >
               {/* Flag Emoji */}
-              <span style={{ fontSize: '18px', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }}>{pin.flag}</span>
+              <span style={{ fontSize: '28px', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }}>{pin.flag}</span>
 
               <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontWeight: 900, letterSpacing: '1px', fontSize: '11px', color: '#ffea00' }}>
+                <div style={{ fontWeight: 900, letterSpacing: '1px', fontSize: '18px', color: '#ffea00' }}>
                   {pin.displayName}
                 </div>
-                <div style={{ fontSize: '10px', fontWeight: 300, color: 'rgba(255, 255, 255, 0.7)' }}>
+                <div style={{ fontSize: '14px', fontWeight: 300, color: 'rgba(255, 255, 255, 0.7)' }}>
                   {pin.name} • {pin.text}
                 </div>
               </div>
