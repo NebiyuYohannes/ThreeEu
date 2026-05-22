@@ -445,10 +445,10 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     );
   }, [centroids, frame]);
 
-  // Apply smooth damping/lag to camera position and lookAt target inside render loop
+  // Directly copy the mathematically exact deterministic camera position and lookAt target per frame
   useFrame(({ camera }) => {
-    camera.position.lerp(cameraPosition, 0.05);
-    lookAtRef.current.lerp(cameraTarget, 0.05);
+    camera.position.copy(cameraPosition);
+    lookAtRef.current.copy(cameraTarget);
     camera.lookAt(lookAtRef.current);
   });
 
