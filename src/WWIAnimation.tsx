@@ -13,14 +13,14 @@ const declarations = [
   {
     week: 'WEEK 2',
     date: 'JULY 30, 1914',
-    title: 'RUSSIA MOBILIZES ITS EMPIRE',
+    title: 'RUSSIA MOBILIZES TO DEFEND SERBIA',
     subtitle: 'Bound by alliance, the Russian Empire orders full military mobilization to protect its Slavic neighbor Serbia.',
   },
   {
     week: 'WEEK 3',
     date: 'AUGUST 1-3, 1914',
-    title: 'GERMANY DECLARES WAR',
-    subtitle: 'Executing the Schlieffen Plan, the German Empire declares war on both Russia and France, launching a two-front assault.',
+    title: 'GERMANY DECLARES WAR ON RUSSIA',
+    subtitle: 'France is allied with Russia — so Germany declares war on France too, launching a two-front assault.',
   },
   {
     week: 'WEEK 4',
@@ -112,8 +112,6 @@ export const WWIAnimation: React.FC = () => {
       </style>
 
       {/* Cinematic Overlays */}
-      <div className="letterbox-top" />
-      <div className="letterbox-bottom" />
       <div className="vignette" />
 
       {/* Persistent 3D Three.js Map Scene */}
@@ -161,21 +159,21 @@ export const WWIAnimation: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          bottom: 120,
-          left: '50%',
-          transform: `translateX(-50%) translateY(${translateY}px)`,
-          width: '75%',
-          maxWidth: '900px',
-          background: 'rgba(10, 13, 20, 0.88)',
+          bottom: '60px',
+          left: '30%',
+          right: '30%',
+          background: 'rgba(10, 13, 20, 0.85)',
+          backdropFilter: 'blur(10px)',
           border: '1px solid rgba(255, 255, 255, 0.1)',
           boxShadow: '0 8px 32px rgba(0, 0, 0, 0.7)',
           borderRadius: '12px',
-          padding: '24px 36px',
+          padding: '12px 20px',
           color: '#fff',
           zIndex: 30,
           textAlign: 'center',
           fontFamily: '"Outfit", sans-serif',
           opacity,
+          transform: `translateY(${translateY}px)`,
         }}
       >
         {/* Title */}
@@ -213,7 +211,27 @@ export const WWIAnimation: React.FC = () => {
             letterSpacing: '0.5px',
           }}
         >
-          {activeEvent.subtitle}
+          {activeEvent.week === 'WEEK 3' ? (
+            <>
+              France is allied with Russia — so{' '}
+              <span
+                style={{
+                  color: frame >= 155 ? '#ff3d00' : 'inherit',
+                  fontWeight: frame >= 155 ? 700 : 'inherit',
+                  textShadow: frame >= 155 ? '0 0 12px rgba(255, 61, 0, 0.8)' : 'none',
+                  transition: 'all 0.3s ease',
+                  background: frame >= 155 ? 'rgba(255, 61, 0, 0.15)' : 'transparent',
+                  padding: '2px 4px',
+                  borderRadius: '4px',
+                }}
+              >
+                Germany declares war on France too
+              </span>
+              , launching a two-front assault.
+            </>
+          ) : (
+            activeEvent.subtitle
+          )}
         </p>
       </div>
 
@@ -221,7 +239,7 @@ export const WWIAnimation: React.FC = () => {
       <div
         style={{
           position: 'absolute',
-          bottom: 80,
+          bottom: 0,
           left: 0,
           width: '100%',
           height: '3px',

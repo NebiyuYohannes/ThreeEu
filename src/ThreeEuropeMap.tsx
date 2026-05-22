@@ -547,13 +547,13 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
   const labels = useMemo(() => {
     // Labels appear exactly when arrows land on each country:
     const pins = [
-      { name: 'Vienna', country: 'Austria-Hungary', flag: '🇦🇹🇭🇺', displayName: 'AUSTRIA-HUNGARY', activeFrame: 0, text: 'DECLARES WAR' },
-      { name: 'Belgrade', country: 'Serbia', flag: '🇷🇸', displayName: 'SERBIA', activeFrame: 45, text: 'INVADED' },
-      { name: 'St. Petersburg', country: 'Russia', flag: '🇷🇺', displayName: 'RUSSIA', activeFrame: 55, text: 'MOBILIZES' },
-      { name: 'Berlin', country: 'Germany', flag: '🇩🇪', displayName: 'GERMANY', activeFrame: 105, text: 'DECLARES WAR' },
-      { name: 'Paris', country: 'France', flag: '🇫🇷', displayName: 'FRANCE', activeFrame: 155, text: 'WAR DECLARED' },
-      { name: 'Brussels', country: 'Belgium', flag: '🇧🇪', displayName: 'BELGIUM', activeFrame: 205, text: 'INVADED' },
-      { name: 'London', country: 'United Kingdom', flag: '🇬🇧', displayName: 'UNITED KINGDOM', activeFrame: 255, text: 'JOINS WAR' },
+      { name: 'Vienna', country: 'Austria-Hungary', displayName: 'AUSTRIA-HUNGARY', activeFrame: 0, color: '#ff3d00' }, // Red (Aggressor)
+      { name: 'Belgrade', country: 'Serbia', displayName: 'SERBIA', activeFrame: 45, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'St. Petersburg', country: 'Russia', displayName: 'RUSSIA', activeFrame: 55, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'Berlin', country: 'Germany', displayName: 'GERMANY', activeFrame: 105, color: '#ff3d00' }, // Red (Aggressor)
+      { name: 'Paris', country: 'France', displayName: 'FRANCE', activeFrame: 155, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'Brussels', country: 'Belgium', displayName: 'BELGIUM', activeFrame: 205, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'London', country: 'United Kingdom', displayName: 'UNITED KINGDOM', activeFrame: 255, color: '#ffea00' }, // Yellow (Defender)
     ];
 
     return pins.map((pin, idx) => {
@@ -575,40 +575,30 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
           </mesh>
           <mesh scale={[1.8, 1.8, 1.8]}>
             <sphereGeometry args={[0.2, 8, 8]} />
-            <meshBasicMaterial color="#ffc107" transparent opacity={0.4} />
+            <meshBasicMaterial color={pin.color} transparent opacity={0.4} />
           </mesh>
 
           {/* Premium HTML Label overlay */}
-          <Html distanceFactor={25}>
+          <Html distanceFactor={28}>
             <div
               style={{
                 background: 'rgba(10, 13, 20, 0.92)',
-                border: '1px solid rgba(255, 255, 255, 0.2)',
-                boxShadow: '0 6px 16px rgba(0, 0, 0, 0.6)',
-                borderRadius: '12px',
-                padding: '12px 20px',
-                color: '#fff',
+                border: '2px solid rgba(255, 255, 255, 0.2)',
+                boxShadow: '0 16px 48px rgba(0, 0, 0, 0.7)',
+                borderRadius: '24px',
+                padding: '20px 40px',
+                color: pin.color,
                 fontFamily: '"Outfit", "Inter", sans-serif',
                 pointerEvents: 'none',
                 whiteSpace: 'nowrap',
                 transform: `scale(${entryProgress}) translate(-50%, -120%)`,
                 opacity: entryProgress,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
+                fontWeight: 900,
+                letterSpacing: '2px',
+                fontSize: '126px',
               }}
             >
-              {/* Flag Emoji */}
-              <span style={{ fontSize: '28px', filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.5))' }}>{pin.flag}</span>
-
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontWeight: 900, letterSpacing: '1px', fontSize: '18px', color: '#ffea00' }}>
-                  {pin.displayName}
-                </div>
-                <div style={{ fontSize: '14px', fontWeight: 300, color: 'rgba(255, 255, 255, 0.7)' }}>
-                  {pin.name} • {pin.text}
-                </div>
-              </div>
+              {pin.displayName}
             </div>
           </Html>
         </group>
@@ -621,9 +611,8 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     const pTopLeft = projection([-180, 85]);
     const pBottomRight = projection([180, -85]);
     if (!pTopLeft || !pBottomRight) return new THREE.PlaneGeometry();
-
-    const width = pBottomRight[0] - pTopLeft[0];
-    const height = pBottomRight[1] - pTopLeft[1];
+    const width = (pBottomRight[0] - pTopLeft[0]) * 3; // Make 3x wider
+    const height = (pBottomRight[1] - pTopLeft[1]) * 3; // Make 3x taller
     const cx = (pTopLeft[0] + pBottomRight[0]) / 2;
     const cy = -(pTopLeft[1] + pBottomRight[1]) / 2;
 
