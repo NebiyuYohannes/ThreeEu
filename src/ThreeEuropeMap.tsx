@@ -354,11 +354,11 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     const keyframes: { frame: number; target: THREE.Vector3; zoom: number }[] = [
       { frame: 0, target: new THREE.Vector3().addVectors(cAH, cSB).multiplyScalar(0.5), zoom: 220 },  // A-H & Serbia
       { frame: 100, target: cSB.clone().lerp(cAH, 0.3), zoom: 220 },                                    // Serbia invaded
-      { frame: 100, target: cRU, zoom: 450 },                                                             // Russia mobilizes (wide zoom!)
-      { frame: 200, target: cDE, zoom: 280 },                                                             // Germany declares war on Russia
-      { frame: 300, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250 },   // Germany declares war on France
-      { frame: 400, target: cBE, zoom: 220 },                                                             // Germany invades Belgium
-      { frame: 500, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260 },   // Britain joins
+      { frame: 200, target: cRU, zoom: 450 },                                                             // Russia mobilizes (wide zoom!)
+      { frame: 300, target: cDE, zoom: 280 },                                                             // Germany declares war on Russia
+      { frame: 400, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250 },   // Germany declares war on France
+      { frame: 500, target: cBE, zoom: 220 },                                                             // Germany invades Belgium
+      { frame: 600, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260 },   // Britain joins
     ];
 
     // Find which two keyframes we're between
@@ -407,11 +407,11 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     const keyframes: { frame: number; target: THREE.Vector3; zoom: number; tiltY: number }[] = [
       { frame: 0, target: new THREE.Vector3().addVectors(cAH, cSB).multiplyScalar(0.5), zoom: 220, tiltY: -5 },
       { frame: 100, target: cSB.clone().lerp(cAH, 0.3), zoom: 220, tiltY: -5 },
-      { frame: 100, target: cRU, zoom: 450, tiltY: -8 },
-      { frame: 200, target: cDE, zoom: 280, tiltY: -6 },
-      { frame: 300, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250, tiltY: -5 },
-      { frame: 400, target: cBE, zoom: 220, tiltY: -6 },
-      { frame: 500, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260, tiltY: -8 },
+      { frame: 200, target: cRU, zoom: 450, tiltY: -8 },
+      { frame: 300, target: cDE, zoom: 280, tiltY: -6 },
+      { frame: 400, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250, tiltY: -5 },
+      { frame: 500, target: cBE, zoom: 220, tiltY: -6 },
+      { frame: 600, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260, tiltY: -8 },
     ];
 
     let fromIdx = 0;
