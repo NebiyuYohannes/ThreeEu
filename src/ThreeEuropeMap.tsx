@@ -214,6 +214,22 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
       });
   }, [geoJson, projection, extrudeSettings, flagTextures, europeanCountries]);
 
+  // Calculate the 3D cinematic camera tilt intensity
+  const current3D = useMemo(() => {
+    let val = 0;
+    if (frame > 320 && frame <= 450) {
+      const p = (frame - 320) / 130; // Ramp up over 130 frames (~4.3 seconds)
+      val = p * p * (3 - 2 * p); // smoothstep
+    } else if (frame > 450 && frame <= 562) {
+      val = 1; // Hold full 3D tilt
+    } else if (frame > 562) {
+      const p = Math.min(1, (frame - 562) / 38); // Ramp down over the last 38 frames
+      const smoothP = p * p * (3 - 2 * p);
+      val = 1 - smoothP; // Reverse smoothstep back to 0
+    }
+    return val;
+  }, [frame]);
+
   // Calculate country centroids dynamically to place markers, labels, and connect arrows
   const centroids = useMemo(() => {
     const calculated: { [key: string]: [number, number, number] } = {};
@@ -291,11 +307,11 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     const activeStates: { [key: string]: { start: number; alliance: 'Central' | 'Entente' | 'Neutral' } } = {
       'Austria-Hungary': { start: 0, alliance: 'Central' },
       'Serbia': { start: 0, alliance: 'Entente' },
-      'Russia': { start: 50, alliance: 'Entente' },
-      'Germany': { start: 100, alliance: 'Central' },
-      'France': { start: 150, alliance: 'Entente' },
-      'Belgium': { start: 200, alliance: 'Neutral' },
-      'United Kingdom': { start: 250, alliance: 'Entente' },
+      'Russia': { start: 100, alliance: 'Entente' },
+      'Germany': { start: 200, alliance: 'Central' },
+      'France': { start: 300, alliance: 'Entente' },
+      'Belgium': { start: 400, alliance: 'Neutral' },
+      'United Kingdom': { start: 500, alliance: 'Entente' },
     };
 
     const state = activeStates[actualName];
@@ -417,10 +433,15 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     const currentTiltY = THREE.MathUtils.lerp(fromKf.tiltY, toKf.tiltY, ease);
     const target = new THREE.Vector3().lerpVectors(fromKf.target, toKf.target, ease);
 
+    // Blend between standard top-down (0) and extreme 3D (1)
+    const yOffset = THREE.MathUtils.lerp(12, currentZoom * 0.35, current3D);
+    const zOffset = THREE.MathUtils.lerp(currentZoom, currentZoom * 0.25, current3D);
+    const tiltMultiplier = THREE.MathUtils.lerp(1, 2, current3D);
+
     return new THREE.Vector3(
-      target.x + currentTiltY,
-      target.y - 12,
-      currentZoom
+      target.x + currentTiltY * tiltMultiplier,
+      target.y - yOffset,
+      zOffset
     );
   }, [centroids, frame]);
 
@@ -566,6 +587,9 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
       // Animate entry scale and opacity
       const entryProgress = Math.min(1, (frame - pin.activeFrame) / 30);
 
+      // Scale down font size as we get closer to the ground in 3D
+      const dynamicFontSize = THREE.MathUtils.lerp(126, 60, current3D);
+
       return (
         <group key={idx} position={[parentCentroid[0], parentCentroid[1], parentCentroid[2] + 0.5]}>
           {/* Glowing City Pin Sphere exactly where the line starts */}
@@ -595,7 +619,8 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
                 opacity: entryProgress,
                 fontWeight: 900,
                 letterSpacing: '2px',
-                fontSize: '126px',
+                fontSize: `${dynamicFontSize}px`,
+                transition: 'font-size 0.1s linear',
               }}
             >
               {pin.displayName}
