@@ -39,21 +39,21 @@ const declarations = [
 export const WWIAnimation: React.FC = () => {
   const frame = useCurrentFrame();
 
-  const weekIndex = Math.min(4, Math.floor(frame / 60));
+  const weekIndex = Math.min(4, Math.floor(frame / 120));
   const activeEvent = declarations[weekIndex];
-  const relativeFrame = frame % 60;
+  const relativeFrame = frame % 120;
 
   // Text transition animations (fade in / out and slide up)
   const opacity = interpolate(
     relativeFrame,
-    [0, 10, 50, 59],
+    [0, 20, 100, 119],
     [0, 1, 1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
   const translateY = interpolate(
     relativeFrame,
-    [0, 10, 50, 59],
+    [0, 20, 100, 119],
     [20, 0, 0, -10],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
@@ -216,11 +216,11 @@ export const WWIAnimation: React.FC = () => {
               France is allied with Russia — so{' '}
               <span
                 style={{
-                  color: frame >= 155 ? '#ff3d00' : 'inherit',
-                  fontWeight: frame >= 155 ? 700 : 'inherit',
-                  textShadow: frame >= 155 ? '0 0 12px rgba(255, 61, 0, 0.8)' : 'none',
+                  color: frame >= 310 ? '#ff3d00' : 'inherit',
+                  fontWeight: frame >= 310 ? 700 : 'inherit',
+                  textShadow: frame >= 310 ? '0 0 12px rgba(255, 61, 0, 0.8)' : 'none',
                   transition: 'all 0.3s ease',
-                  background: frame >= 155 ? 'rgba(255, 61, 0, 0.15)' : 'transparent',
+                  background: frame >= 310 ? 'rgba(255, 61, 0, 0.15)' : 'transparent',
                   padding: '2px 4px',
                   borderRadius: '4px',
                 }}
@@ -250,7 +250,7 @@ export const WWIAnimation: React.FC = () => {
         <div
           style={{
             height: '100%',
-            width: `${(frame / 300) * 100}%`,
+            width: `${(frame / 600) * 100}%`,
             background: 'linear-gradient(90deg, #c62828, #e65100)',
             boxShadow: '0 0 8px rgba(230, 81, 0, 0.7)',
           }}

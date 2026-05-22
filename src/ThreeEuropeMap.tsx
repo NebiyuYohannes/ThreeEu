@@ -337,12 +337,12 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     // Camera arrives at each target exactly when that event fires!
     const keyframes: { frame: number; target: THREE.Vector3; zoom: number }[] = [
       { frame: 0, target: new THREE.Vector3().addVectors(cAH, cSB).multiplyScalar(0.5), zoom: 220 },  // A-H & Serbia
-      { frame: 50, target: cSB.clone().lerp(cAH, 0.3), zoom: 220 },                                    // Serbia invaded
-      { frame: 50, target: cRU, zoom: 450 },                                                             // Russia mobilizes (wide zoom!)
-      { frame: 100, target: cDE, zoom: 280 },                                                             // Germany declares war on Russia
-      { frame: 150, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250 },   // Germany declares war on France
-      { frame: 200, target: cBE, zoom: 220 },                                                             // Germany invades Belgium
-      { frame: 250, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260 },   // Britain joins
+      { frame: 100, target: cSB.clone().lerp(cAH, 0.3), zoom: 220 },                                    // Serbia invaded
+      { frame: 100, target: cRU, zoom: 450 },                                                             // Russia mobilizes (wide zoom!)
+      { frame: 200, target: cDE, zoom: 280 },                                                             // Germany declares war on Russia
+      { frame: 300, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250 },   // Germany declares war on France
+      { frame: 400, target: cBE, zoom: 220 },                                                             // Germany invades Belgium
+      { frame: 500, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260 },   // Britain joins
     ];
 
     // Find which two keyframes we're between
@@ -390,12 +390,12 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     // Same keyframes as above, matched 1:1
     const keyframes: { frame: number; target: THREE.Vector3; zoom: number; tiltY: number }[] = [
       { frame: 0, target: new THREE.Vector3().addVectors(cAH, cSB).multiplyScalar(0.5), zoom: 220, tiltY: -5 },
-      { frame: 50, target: cSB.clone().lerp(cAH, 0.3), zoom: 220, tiltY: -5 },
-      { frame: 50, target: cRU, zoom: 450, tiltY: -8 },
-      { frame: 100, target: cDE, zoom: 280, tiltY: -6 },
-      { frame: 150, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250, tiltY: -5 },
-      { frame: 200, target: cBE, zoom: 220, tiltY: -6 },
-      { frame: 250, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260, tiltY: -8 },
+      { frame: 100, target: cSB.clone().lerp(cAH, 0.3), zoom: 220, tiltY: -5 },
+      { frame: 100, target: cRU, zoom: 450, tiltY: -8 },
+      { frame: 200, target: cDE, zoom: 280, tiltY: -6 },
+      { frame: 300, target: new THREE.Vector3().addVectors(cDE, cFR).multiplyScalar(0.5), zoom: 250, tiltY: -5 },
+      { frame: 400, target: cBE, zoom: 220, tiltY: -6 },
+      { frame: 500, target: new THREE.Vector3().addVectors(cGB, cBE).multiplyScalar(0.5), zoom: 260, tiltY: -8 },
     ];
 
     let fromIdx = 0;
@@ -479,48 +479,48 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
         // 1. Austria-Hungary declares war on Serbia
         from: centroids['Austria-Hungary'],
         to: centroids['Serbia'],
-        startFrame: 10,
-        duration: 35,
+        startFrame: 20,
+        duration: 70,
         color: '#ff9100', // Central power amber arrow
       },
       {
         // 2. Russia mobilizes to defend Serbia
         from: centroids['Russia'],
         to: centroids['Serbia'],
-        startFrame: 55,
-        duration: 35,
+        startFrame: 110,
+        duration: 70,
         color: '#ff1744', // Entente crimson arrow
       },
       {
         // 3. Germany declares war on Russia
         from: centroids['Germany'],
         to: centroids['Russia'],
-        startFrame: 105,
-        duration: 35,
+        startFrame: 210,
+        duration: 70,
         color: '#ff9100',
       },
       {
         // 4. Germany declares war on France (allied with Russia)
         from: centroids['Germany'],
         to: centroids['France'],
-        startFrame: 155,
-        duration: 35,
+        startFrame: 310,
+        duration: 70,
         color: '#ff9100',
       },
       {
         // 5. Germany marches through Belgium
         from: centroids['Germany'],
         to: centroids['Belgium'],
-        startFrame: 205,
-        duration: 35,
+        startFrame: 410,
+        duration: 70,
         color: '#ff9100',
       },
       {
         // 6. Britain joins to defend Belgium
         from: centroids['United Kingdom'],
         to: centroids['Belgium'],
-        startFrame: 255,
-        duration: 35,
+        startFrame: 510,
+        duration: 70,
         color: '#ff1744',
       },
     ];
@@ -548,12 +548,12 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     // Labels appear exactly when arrows land on each country:
     const pins = [
       { name: 'Vienna', country: 'Austria-Hungary', displayName: 'AUSTRIA-HUNGARY', activeFrame: 0, color: '#ff3d00' }, // Red (Aggressor)
-      { name: 'Belgrade', country: 'Serbia', displayName: 'SERBIA', activeFrame: 45, color: '#ffea00' }, // Yellow (Defender)
-      { name: 'St. Petersburg', country: 'Russia', displayName: 'RUSSIA', activeFrame: 55, color: '#ffea00' }, // Yellow (Defender)
-      { name: 'Berlin', country: 'Germany', displayName: 'GERMANY', activeFrame: 105, color: '#ff3d00' }, // Red (Aggressor)
-      { name: 'Paris', country: 'France', displayName: 'FRANCE', activeFrame: 155, color: '#ffea00' }, // Yellow (Defender)
-      { name: 'Brussels', country: 'Belgium', displayName: 'BELGIUM', activeFrame: 205, color: '#ffea00' }, // Yellow (Defender)
-      { name: 'London', country: 'United Kingdom', displayName: 'UNITED KINGDOM', activeFrame: 255, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'Belgrade', country: 'Serbia', displayName: 'SERBIA', activeFrame: 90, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'St. Petersburg', country: 'Russia', displayName: 'RUSSIA', activeFrame: 110, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'Berlin', country: 'Germany', displayName: 'GERMANY', activeFrame: 210, color: '#ff3d00' }, // Red (Aggressor)
+      { name: 'Paris', country: 'France', displayName: 'FRANCE', activeFrame: 310, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'Brussels', country: 'Belgium', displayName: 'BELGIUM', activeFrame: 410, color: '#ffea00' }, // Yellow (Defender)
+      { name: 'London', country: 'United Kingdom', displayName: 'UNITED KINGDOM', activeFrame: 510, color: '#ffea00' }, // Yellow (Defender)
     ];
 
     return pins.map((pin, idx) => {
@@ -564,7 +564,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
       if (!parentCentroid || frame < pin.activeFrame) return null;
 
       // Animate entry scale and opacity
-      const entryProgress = Math.min(1, (frame - pin.activeFrame) / 15);
+      const entryProgress = Math.min(1, (frame - pin.activeFrame) / 30);
 
       return (
         <group key={idx} position={[parentCentroid[0], parentCentroid[1], parentCentroid[2] + 0.5]}>
