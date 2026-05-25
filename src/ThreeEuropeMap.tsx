@@ -9,6 +9,8 @@ import worldData from 'world-atlas/countries-50m.json';
 import { geoMercator } from 'd3-geo';
 import { Arrow } from './Arrow';
 import { staticFile } from 'remotion';
+import { EffectComposer, Bloom, Noise, Vignette } from '@react-three/postprocessing';
+import { BlendFunction } from 'postprocessing';
 
 // Custom planar UV mapping generator to stretch flag textures perfectly across custom country borders
 const createUVGenerator = (minX: number, maxX: number, minY: number, maxY: number) => {
@@ -265,7 +267,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     // OVERRIDE: Hardcode centroids for major empires to their European theater centers.
     // This prevents arrows from flying across the entire globe to Siberia or Pacific territories!
     const overrides: Record<string, [number, number]> = {
-      'Russia': [50.3, 59.9], // St. Petersburg (capital of Russian Empire, inside modern Russian borders)
+      'Russia': [60.3, 59.9], // St. Petersburg (capital of Russian Empire, inside modern Russian borders)
       'France': [2.3, 46.2],  // Central France
       'United Kingdom': [-2.0, 53.0], // Central Britain
       'Germany': [10.4, 51.1], // Central Germany
@@ -315,7 +317,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     };
 
     const state = activeStates[actualName];
-    if (!state) return { active: false, progress: 0, alliance: 'Neutral' as const };
+    if (!state) return { active: false, progress: 0, alliance: 'Neutral' as const, startFrame: 0 };
 
     const active = frame >= state.start;
     const progress = active ? Math.min(1, (frame - state.start) / 30) : 0;
@@ -324,6 +326,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
       active,
       progress,
       alliance: state.alliance,
+      startFrame: state.start,
     };
   };
 
@@ -559,6 +562,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
           progress={progress}
           color={arrow.color}
           lineWidth={4}
+          frame={frame}
         />
       );
     });
@@ -642,7 +646,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
     const cy = -(pTopLeft[1] + pBottomRight[1]) / 2;
 
     const geo = new THREE.PlaneGeometry(width, height, 64, 64);
-    geo.translate(cx, cy, -0.05); // Map lies just below the z=0 countries
+    geo.translate(cx, cy, -0.1); // Ocean base layer — lowest Z for clear depth separation
 
     const pos = geo.attributes.position;
     const uvs = new Float32Array(pos.count * 2);
@@ -687,26 +691,71 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
         />
       </mesh>
 
+      {/* Cloud shadow overlays — ultra-slow drifting shadows on the ocean */}
+      {useMemo(() => {
+        const cloudPlanes = [];
+        for (let i = 0; i < 3; i++) {
+          const size = 120 + i * 60;
+          const driftX = Math.sin(frame * 0.0005 + i * 2.1) * 15;
+          const driftY = Math.cos(frame * 0.0003 + i * 1.7) * 10;
+          cloudPlanes.push(
+            <mesh key={`cloud-${i}`} position={[driftX - 20 + i * 30, driftY - 10 + i * 15, -0.03]}>
+              <circleGeometry args={[size, 32]} />
+              <meshBasicMaterial
+                color="#050810"
+                transparent
+                opacity={0.06 + i * 0.015}
+                depthWrite={false}
+              />
+            </mesh>
+          );
+        }
+        return cloudPlanes;
+      }, [frame])}
+
       {/* Extruded Country Shapes */}
       <group ref={groupRef}>
         {countries.map((countryData: any, idx: number) => {
-          const { progress, alliance } = getCountryState(countryData.name, frame);
+          const { progress, alliance, startFrame } = getCountryState(countryData.name, frame);
           const color = getCountryColor(countryData.name, progress, alliance);
 
           // Cap color fades from neutral dark gray to white (revealing the flag texture at full brightness)
-          // If no flag texture is available, it fades to its signature national color.
           const baseColor = new THREE.Color('#1e2530');
           const targetCapColor = countryData.flagTexture ? new THREE.Color('#ffffff') : new THREE.Color(color);
           const capColor = '#' + baseColor.clone().lerp(targetCapColor, progress).getHexString();
 
-          // Clean Geolayers look: 
-          // Unselected countries are completely transparent, revealing the beautiful Earth map below!
-          // Selected countries elevate, become solid, and reveal their flags!
           const isSelected = progress > 0;
           const countryOpacity = isSelected ? Math.min(1, progress * 1.5) : 0;
-
-          // Elevate activated countries slightly to stand out
           const zElevation = progress * 0.4;
+
+          // --- Pulsing Border Emissive Logic ---
+          // 3-phase border animation: flash → pulse → settle
+          const framesSinceActive = frame - startFrame;
+          let borderOpacity = 0.15; // default dim for inactive
+          let borderColor = 'rgba(255, 255, 255, 0.35)';
+
+          if (isSelected) {
+            const allianceColor = alliance === 'Entente' ? '#ff3d00' : '#ffea00';
+            if (framesSinceActive < 10) {
+              // Phase 1: FLASH — bright white burst
+              const flashT = framesSinceActive / 10;
+              const flashEase = 1 - flashT * flashT; // ease-out-quad
+              borderOpacity = THREE.MathUtils.lerp(1.0, 0.7, flashT);
+              const white = new THREE.Color('#ffffff');
+              const target = new THREE.Color(allianceColor);
+              borderColor = '#' + white.clone().lerp(target, 1 - flashEase).getHexString();
+            } else if (framesSinceActive < 40) {
+              // Phase 2: PULSE — oscillating glow
+              const pulseT = (framesSinceActive - 10) / 30;
+              const pulse = 0.5 + 0.3 * Math.sin(pulseT * Math.PI * 4);
+              borderOpacity = pulse;
+              borderColor = allianceColor;
+            } else {
+              // Phase 3: SETTLE — stable low glow
+              borderOpacity = 0.4;
+              borderColor = allianceColor;
+            }
+          }
 
           return (
             <mesh
@@ -729,7 +778,7 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
                 depthWrite={isSelected}
               />
 
-              {/* Side Material (Extrude Walls) - displays signature solid national color */}
+              {/* Side Material (Extrude Walls) */}
               <meshStandardMaterial
                 attach="material-1"
                 color={color}
@@ -740,12 +789,13 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
                 depthWrite={isSelected}
               />
 
-              {/* Geolayers subtle country borders (visible even when transparent) */}
-              <lineSegments position={[0, 0, 0.21]} geometry={countryData.edgesGeometry}>
+              {/* Pulsing country borders with 3-phase emissive animation */}
+              <lineSegments position={[0, 0, 0.25]} geometry={countryData.edgesGeometry}>
                 <lineBasicMaterial
-                  color={isSelected ? (alliance === 'Entente' ? '#ff3d00' : '#ffea00') : 'rgba(255, 255, 255, 0.35)'}
+                  color={borderColor}
                   linewidth={1}
                   transparent={true}
+                  opacity={borderOpacity}
                 />
               </lineSegments>
             </mesh>
@@ -758,6 +808,46 @@ const MapScene: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
         {/* Custom labels */}
         {labels}
       </group>
+
+      {/* Atmospheric fog planes at map edges — subtle fog of war */}
+      {[[-80, 0], [80, 0], [0, -70], [0, 70]].map(([x, y], i) => (
+        <mesh
+          key={`fog-${i}`}
+          position={[
+            x + Math.sin(frame * 0.001 + i) * 2,
+            y + Math.cos(frame * 0.0008 + i) * 2,
+            3.0
+          ]}
+        >
+          <planeGeometry args={[120, 120]} />
+          <meshBasicMaterial
+            color="#060a14"
+            transparent
+            opacity={0.08}
+            depthWrite={false}
+            blending={THREE.NormalBlending}
+          />
+        </mesh>
+      ))}
+
+      {/* Postprocessing — restrained for readability */}
+      <EffectComposer>
+        <Bloom
+          intensity={0.25}
+          luminanceThreshold={0.65}
+          luminanceSmoothing={0.4}
+          mipmapBlur
+        />
+        <Noise
+          premultiply
+          blendFunction={BlendFunction.SOFT_LIGHT}
+          opacity={0.02}
+        />
+        <Vignette
+          darkness={0.35}
+          offset={0.3}
+        />
+      </EffectComposer>
     </>
   );
 };
@@ -769,6 +859,7 @@ export const ThreeEuropeMap: React.FC<ThreeEuropeMapProps> = ({ frame }) => {
         width={1920}
         height={1080}
         shadows
+        gl={{ antialias: true, alpha: false, powerPreference: 'high-performance' }}
         camera={{ position: [0, -12, 35], fov: 40 }}
       >
         <MapScene frame={frame} />

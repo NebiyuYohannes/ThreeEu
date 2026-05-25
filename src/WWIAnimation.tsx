@@ -36,6 +36,12 @@ const declarations = [
   },
 ];
 
+// Impact frames: moments of major war declarations
+const IMPACT_FRAMES = [0, 100, 200, 300, 400, 500];
+
+// Easing functions for cinematic transitions
+const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
+
 export const WWIAnimation: React.FC = () => {
   const frame = useCurrentFrame();
 
@@ -43,20 +49,84 @@ export const WWIAnimation: React.FC = () => {
   const activeEvent = declarations[weekIndex];
   const relativeFrame = frame % 120;
 
-  // Text transition animations (fade in / out and slide up)
-  const opacity = interpolate(
+  // Text transition with overlapping stagger: week label leads, title follows, subtitle trails
+  const weekLabelOpacity = interpolate(
     relativeFrame,
-    [0, 20, 100, 119],
+    [0, 12, 100, 115],
     [0, 1, 1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
 
-  const translateY = interpolate(
+  const titleOpacity = interpolate(
     relativeFrame,
-    [0, 20, 100, 119],
-    [20, 0, 0, -10],
+    [4, 22, 100, 117],
+    [0, 1, 1, 0],
     { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
   );
+
+  const subtitleOpacity = interpolate(
+    relativeFrame,
+    [10, 30, 100, 119],
+    [0, 1, 1, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  // Staggered slide-up with easing curves
+  const weekSlide = interpolate(
+    relativeFrame,
+    [0, 14],
+    [12, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  const titleSlide = interpolate(
+    relativeFrame,
+    [4, 24],
+    [18, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  const subtitleSlide = interpolate(
+    relativeFrame,
+    [10, 32],
+    [14, 0],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  // Exit slide-down
+  const exitSlide = interpolate(
+    relativeFrame,
+    [100, 119],
+    [0, -8],
+    { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }
+  );
+
+  // --- Cinematic Impact Effects ---
+  // Calculate the closest impact frame and how far we are from it
+  let impactIntensity = 0;
+  for (const impactFrame of IMPACT_FRAMES) {
+    const delta = frame - impactFrame;
+    if (delta >= 0 && delta < 15) {
+      // Ease-out flash over 15 frames
+      const t = delta / 15;
+      impactIntensity = Math.max(impactIntensity, 1 - easeOutQuart(t));
+    }
+  }
+
+  // Flash overlay opacity (max 0.12 — restrained, not blinding)
+  const flashOpacity = impactIntensity * 0.12;
+
+  // Contrast/brightness spike
+  const contrastBoost = 1 + impactIntensity * 0.15;
+  const brightnessBoost = 1 + impactIntensity * 0.06;
+
+  // Zoom emphasis (very subtle: max 1.015x)
+  const zoomScale = 1 + impactIntensity * 0.015;
+
+  // --- Film Grain (ultra-subtle, deterministic for Remotion) ---
+  // Use frame-based pseudo-random offset for grain noise pattern
+  const grainX = ((frame * 7 + 13) % 100) - 50;
+  const grainY = ((frame * 11 + 29) % 100) - 50;
 
   return (
     <div
@@ -114,10 +184,66 @@ export const WWIAnimation: React.FC = () => {
       {/* Cinematic Overlays */}
       <div className="vignette" />
 
-      {/* Persistent 3D Three.js Map Scene */}
-      <ThreeEuropeMap frame={frame} />
+      {/* 3D Map with zoom emphasis on impact */}
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          transform: `scale(${zoomScale})`,
+          filter: `contrast(${contrastBoost}) brightness(${brightnessBoost})`,
+          transformOrigin: 'center center',
+        }}
+      >
+        <ThreeEuropeMap frame={frame} />
+      </div>
 
-      {/* Modern Overlay HUD: Week & Date */}
+      {/* Impact flash overlay — white pulse on war declaration */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: `radial-gradient(circle, rgba(255,200,150,${flashOpacity * 0.7}) 0%, rgba(255,255,255,${flashOpacity}) 40%, rgba(255,255,255,0) 80%)`,
+          pointerEvents: 'none',
+          zIndex: 11,
+        }}
+      />
+
+      {/* Film grain overlay — barely perceptible, deterministic */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")`,
+          backgroundSize: '128px 128px',
+          transform: `translate(${grainX}px, ${grainY}px)`,
+          opacity: 0.02,
+          pointerEvents: 'none',
+          zIndex: 12,
+          mixBlendMode: 'overlay',
+        }}
+      />
+
+      {/* Warm analog vignette burn — faint sepia edges */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'radial-gradient(circle, transparent 50%, rgba(120, 90, 50, 0.04) 100%)',
+          pointerEvents: 'none',
+          zIndex: 13,
+        }}
+      />
+
+      {/* Modern Overlay HUD: Week & Date — staggered entry */}
       <div
         style={{
           position: 'absolute',
@@ -125,8 +251,6 @@ export const WWIAnimation: React.FC = () => {
           left: 60,
           zIndex: 30,
           fontFamily: '"Outfit", sans-serif',
-          opacity,
-          transform: `translateY(${translateY * 0.5}px)`,
         }}
       >
         <div
@@ -134,8 +258,10 @@ export const WWIAnimation: React.FC = () => {
             fontSize: '14px',
             fontWeight: 900,
             letterSpacing: '5px',
-            color: '#e65100', // glowing amber highlight
+            color: '#e65100',
             marginBottom: '4px',
+            opacity: weekLabelOpacity,
+            transform: `translateY(${weekSlide + exitSlide}px)`,
           }}
         >
           {activeEvent.week}
@@ -148,14 +274,15 @@ export const WWIAnimation: React.FC = () => {
             color: '#fff',
             fontFamily: '"Playfair Display", serif',
             fontStyle: 'italic',
-            opacity: 0.85,
+            opacity: titleOpacity * 0.85,
+            transform: `translateY(${weekSlide + exitSlide}px)`,
           }}
         >
           {activeEvent.date}
         </div>
       </div>
 
-      {/* Premium Glassmorphic Text Box at Bottom Center */}
+      {/* Premium Glassmorphic Text Box at Bottom Center — staggered entry */}
       <div
         style={{
           position: 'absolute',
@@ -172,8 +299,8 @@ export const WWIAnimation: React.FC = () => {
           zIndex: 30,
           textAlign: 'center',
           fontFamily: '"Outfit", sans-serif',
-          opacity,
-          transform: `translateY(${translateY}px)`,
+          opacity: subtitleOpacity,
+          transform: `translateY(${subtitleSlide + exitSlide}px)`,
         }}
       >
         {/* Title */}
@@ -185,6 +312,8 @@ export const WWIAnimation: React.FC = () => {
             letterSpacing: '2px',
             color: '#fff',
             textShadow: '0 2px 4px rgba(0,0,0,0.5)',
+            opacity: titleOpacity,
+            transform: `translateY(${titleSlide * 0.3}px)`,
           }}
         >
           {activeEvent.title}
@@ -197,10 +326,11 @@ export const WWIAnimation: React.FC = () => {
             height: '2px',
             background: 'linear-gradient(90deg, transparent, #e65100, transparent)',
             margin: '12px auto',
+            opacity: subtitleOpacity,
           }}
         />
 
-        {/* Subtitle / Description */}
+        {/* Subtitle / Description — stagger delayed */}
         <p
           style={{
             margin: 0,
@@ -209,6 +339,8 @@ export const WWIAnimation: React.FC = () => {
             lineHeight: '1.6',
             color: 'rgba(255, 255, 255, 0.8)',
             letterSpacing: '0.5px',
+            opacity: subtitleOpacity,
+            transform: `translateY(${subtitleSlide * 0.2}px)`,
           }}
         >
           {activeEvent.week === 'WEEK 3' ? (
